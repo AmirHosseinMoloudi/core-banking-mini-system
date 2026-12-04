@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="Banking.Api/Banking.Api.csproj" />
+  <Project Path="Banking.Domain/Banking.Domain.csproj" />
+  <Project Path="Banking.Infrastructure/Banking.Infrastructure.csproj" />
+  <Project Path="Banking.LegacyWcf/Banking.LegacyWcf.csproj" />
+  <Project Path="Banking.Tests/Banking.Tests.csproj" />
+  <Project Path="Banking.Web/Banking.Web.csproj" />
+</Solution>

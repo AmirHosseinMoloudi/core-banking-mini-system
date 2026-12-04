@@ -1,0 +1,131 @@
+﻿@{
+    ViewData["Title"] = "پنل عملیات بانکی";
+}
+
+<div class="container mt-4" dir="rtl">
+    <div class="card shadow-sm p-4">
+        <h4 class="mb-3">سامانه انتقال وجه و استعلام گردش حساب</h4>
+
+        <div class="mb-3">
+            <button id="btnLogin" class="btn btn-outline-primary btn-sm">۱. دریافت توکن امنیتی (JWT)</button>
+            <span id="tokenStatus" class="badge bg-secondary ms-2">احراز هویت نشده</span>
+        </div>
+
+        <form id="transferForm" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">شماره حساب مبدا</label>
+                <input type="text" id="fromAccount" class="form-control" value="1001001001" required />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">شماره حساب مقصد</label>
+                <input type="text" id="toAccount" class="form-control" value="2002002002" required />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">مبلغ (ریال)</label>
+                <input type="number" id="amount" class="form-control" value="500000" required />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">نوع انتقال</label>
+                <select id="transferType" class="form-select">
+                    <option value="Internal">داخلی (کارت به کارت)</option>
+                    <option value="Paya">پایا (بین بانکی)</option>
+                </select>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-success">۲. انجام انتقال وجه</button>
+                <button type="button" id="btnStatement" class="btn btn-info text-white">۳. مشاهده گردش حساب</button>
+            </div>
+        </form>
+
+        <div id="alertBox" class="alert mt-3 d-none"></div>
+
+        <table class="table table-bordered table-striped mt-4">
+            <thead>
+                <tr>
+                    <th>کد رهگیری</th>
+                    <th>مبلغ</th>
+                    <th>کارمزد</th>
+                    <th>وضعیت</th>
+                    <th>زمان</th>
+                </tr>
+            </thead>
+            <tbody id="statementBody"></tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const API_BASE = "http://localhost:5143/api/transfers";
+        let jwtToken = "";
+
+        function showAlert(message, isSuccess) {
+            const box = document.getElementById("alertBox");
+            box.className = `alert mt-3 ${isSuccess ? "alert-success" : "alert-danger"}`;
+            box.textContent = message;
+        }
+
+        document.getElementById("btnLogin").addEventListener("click", async () => {
+            const res = await fetch(`${API_BASE}/token`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username: "admin", password: "Bank@1234" })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                jwtToken = data.token;
+                const badge = document.getElementById("tokenStatus");
+                badge.className = "badge bg-success ms-2";
+                badge.textContent = "توکن فعال است";
+            }
+        });
+
+        document.getElementById("transferForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const payload = {
+                fromAccount: document.getElementById("fromAccount").value.trim(),
+                toAccount: document.getElementById("toAccount").value.trim(),
+                amount: Number(document.getElementById("amount").value),
+                transferType: document.getElementById("transferType").value
+            };
+
+            const res = await fetch(API_BASE, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${jwtToken}`
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await res.json();
+            if (res.ok) {
+                showAlert(`انتقال موفق! کد رهگیری: ${result.data.trackingCode} | کارمزد: ${result.data.fee}`, true);
+            } else {
+                showAlert(result.message || "خطا در انجام عملیات (ابتدا توکن بگیرید)", false);
+            }
+        });
+
+        document.getElementById("btnStatement").addEventListener("click", async () => {
+            const acc = document.getElementById("fromAccount").value.trim();
+            const res = await fetch(`${API_BASE}/statement/${encodeURIComponent(acc)}`, {
+                headers: { "Authorization": `Bearer ${jwtToken}` }
+            });
+            const result = await res.json();
+            const tbody = document.getElementById("statementBody");
+            tbody.innerHTML = "";
+
+            if (res.ok) {
+                result.data.forEach(item => {
+                    const tr = document.createElement("tr");
+                    [item.trackingCode, item.amount, item.fee, item.status, item.createdAt].forEach(val => {
+                        const td = document.createElement("td");
+                        td.textContent = val;
+                        tr.appendChild(td);
+                    });
+                    tbody.appendChild(tr);
+                });
+            }
+        });
+    </script>
+}

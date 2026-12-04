@@ -1,0 +1,7 @@
+* text=auto eol=lf
+
+*.cs diff=csharp
+*.csproj text eol=crlf
+*.slnx text eol=crlf
+
+Banking.Web/wwwroot/lib/** linguist-vendored
